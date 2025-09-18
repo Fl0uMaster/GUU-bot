@@ -279,4 +279,4 @@ def get_message(message):
         
         #доработать
 
-bot.polling(none_stop=True, interval=0)
+bot.polling(none_stop=True, interval=3)
