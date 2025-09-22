@@ -20,7 +20,7 @@ def save_json(filename, dict):
         with open(filename, 'w') as file:
             json.dump(dict, file)
     except:
-        print(f'error loading {dict} data to {filename}')
+        #print(f'error loading {dict} data to {filename}')
         raise SystemError(1)
 
 #INIT BEGINS
@@ -51,8 +51,9 @@ subj_contr['Правоведение'] = 'ПРВ'
 
 
 smd = load_json('data.json') #"ЗАЛИВАЕМ" ЛЕКЦИИ ПРИ ЗАПУСКЕ
+users_data = load_json('users_data.json') #ЗАЛИВАЕМ ЮЗЕРОВ (ГОВНОМ))))))
 
-print(smd)
+#print(smd)
 
 
 def sgn(x):
@@ -90,33 +91,38 @@ dates['Ноябрь'] = ['01.11.2025', '07.11.2025']
 dates['Декабрь'] = ['12.12.2025']
 '''
 
-user_data = {}
-stage_flag = 0
+#stage_flag = 0
 
 MSG = 0
 
 def extra_shutdown():
-    print(f'[ERROR] {type(e).__name__} : {e}')
+    #print(f'[ERROR] {type(e).__name__} : {e}')
     save_json('data.json', smd)
+    save_json('user_data.json', users_data)
     raise SystemError(1)
 
 #INIT ENDS
 
 @bot.message_handler(commands=['start'])
 def start(message):
-    global stage_flag
+    user = message.from_user.id
+    #global stage_flag
     try:
-        #bot.send_message(message.chat.id, 'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋 ')
-
         markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
         markup.add(*subjects)
-        print(admins, message.from_user.username, message.chat.id)
-        if message.from_user.username in admins:
 
+        
+
+        #print(admins, message.from_user.username, message.chat.id)
+
+        if message.from_user.username in admins:
             markup.add('Панель админа')
 
-        stage_flag = 1 # стадия выбора месяца
+        if (user not in users_data):
+            users_data[user] = dict()
+
+        users_data[user]['stage_flag'] = 1 # стадия выбора месяца
         bot.send_message(message.chat.id,
                         'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋', reply_markup=markup)
     except Exception as e:
@@ -141,29 +147,36 @@ def info(message):
 
 @bot.message_handler(content_types=['text', 'photo','document'])
 def get_message(message):
-    global user_data
+    user = message.from_user.id
+    #print(user, message.from_user.username) #Убрать потом
+
+    if (user not in users_data):
+        users_data[user] = dict()
+        users_data[user]['stage_flag'] = 0
+
+
+    user_data = users_data[user]
     global stage_flag
     global MSG
     global smd
     try:
         if message.text == 'Назад':
-            if abs(stage_flag) >= 2:
-                stage_flag -= 2 * sgn(stage_flag)
+            if abs(user_data['stage_flag']) >= 2:
+                user_data['stage_flag'] -= 2 * sgn(user_data['stage_flag'])
             
         if message.text == 'На главную':
-            stage_flag = 0
+            user_data['stage_flag'] = 0
 
         if message.from_user.username in admins:
                 if message.text == 'Панель админа':
-                    stage_flag = -1
+                    user_data['stage_flag'] = -1
                 elif message.text == 'Панель студента':
-                    stage_flag = 0
-            #bot.send_message(message.chat.id, 'Выбери предмет заебал')
+                    user_data['stage_flag'] = 0
 
 
 
         #ADMIN_PANEL
-        if stage_flag == -1:
+        if user_data['stage_flag'] == -1:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #MSG = message
             markup.add(*subjects)
@@ -173,8 +186,8 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выбери предмет',
                             reply_markup=markup)
-            stage_flag = -2  # стадия выбора месяца админом
-        elif stage_flag == -2:
+            user_data['stage_flag'] = -2  # стадия выбора месяца админом
+        elif user_data['stage_flag'] == -2:
             if message.text != "Назад" and message.text not in subjects:
                 return
 
@@ -186,11 +199,11 @@ def get_message(message):
 
             markup.add('Назад')
 
-            stage_flag = -3
+            user_data['stage_flag'] = -3
             bot.send_message(message.chat.id,
                             'Выберите месяц:',
                             reply_markup=markup)
-        elif stage_flag == -3:
+        elif user_data['stage_flag'] == -3:
             if message.text != "Назад" and message.text not in months:
                 return
 
@@ -207,12 +220,12 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выберите/Напишите дату:',
                             reply_markup=markup)
-            stage_flag = -4 #финальная стадия
-        elif stage_flag == -4:
+            user_data['stage_flag'] = -4 #финальная стадия
+        elif user_data['stage_flag'] == -4:
             if message.text != "Назад" and not is_date(message.text):
                 return
 
-            print(message.text)
+            #print(message.text)
 
             user_data['date'] = message.text
             month_number = month_to_number[user_data['month']]
@@ -226,11 +239,11 @@ def get_message(message):
 
             #lecture_message = smd[user_data['subj']][user_data['month']][user_data['date']]
             #bot.forward_message(chat_id=message.chat.id, from_chat_id=lecture_message.chat.id, message_id=lecture_message.id)
-            stage_flag = -5 #the end
-        elif stage_flag == -5:
+            user_data['stage_flag'] = -5 #the end
+        elif user_data['stage_flag'] == -5:
             #добавляем новую лекцию наконец то
             smd_append(user_data['subj'], user_data['month'], user_data['date'], (message.chat.id, message.message_id))
-            stage_flag = -6
+            user_data['stage_flag'] = -6
 
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             markup.add('Назад')
@@ -238,7 +251,7 @@ def get_message(message):
             bot.send_message(message.chat.id, 'Успешно загружено!', reply_markup=markup)
 
         #USER_PANEL
-        if stage_flag == 0:
+        if user_data['stage_flag'] == 0:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
             markup.add(*subjects)
@@ -246,12 +259,12 @@ def get_message(message):
             if message.from_user.username in admins:
                 markup.add('Панель админа')
 
-            stage_flag = 1  # стадия выбора месяца
+            user_data['stage_flag'] = 1  # стадия выбора месяца
             bot.send_message(message.chat.id,
                             'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋',
                             reply_markup=markup)
 
-        elif stage_flag == 1:
+        elif user_data['stage_flag'] == 1:
 
             if message.text != "Назад" and message.text not in subjects:
                 return
@@ -265,12 +278,12 @@ def get_message(message):
                 markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
                 markup.add(*(smd[user_data['subj']].keys()))
                 markup.add('Назад')
-                print(*(smd[user_data['subj']].keys()))
+                #print(*(smd[user_data['subj']].keys()))
                 bot.send_message(message.chat.id,
                                 'Выберите месяц:',
                                 reply_markup=markup)
-                stage_flag = 2 # стадия выбора даты
-        elif stage_flag == 2:
+                user_data['stage_flag'] = 2 # стадия выбора даты
+        elif user_data['stage_flag'] == 2:
 
             if message.text != "Назад" and message.text not in months:
                 return
@@ -278,8 +291,6 @@ def get_message(message):
             if message.text in months:
                 user_data['month'] = message.text
 
-            if user_data['sdfoijsdfsodfiapjsjifopdsopdajsdsdfsdf']:
-                pass
 
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #markup.add(*dates[user_data['month']])
@@ -289,8 +300,12 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выберите дату:',
                             reply_markup=markup)
-            stage_flag = 3 #финальная стадия
-        elif stage_flag == 3:
+            user_data['stage_flag'] = 3 #финальная стадия
+
+
+            #if user_data['zxczxczcx']:
+            #   pass
+        elif user_data['stage_flag'] == 3:
 
             if message.text != "Назад" and not is_date(message.text):
                 return
@@ -306,11 +321,12 @@ def get_message(message):
 
 
             lchat_id, lmsg_id = smd[user_data['subj']][user_data['month']][user_data['date']]
-            
-            bot.forward_message(chat_id=message.chat.id, from_chat_id=lchat_id, message_id=lmsg_id, protect_content=True)
+
             bot.send_message(message.chat.id, f'Вы выбрали лекцию {user_data["date"]}'
                                             f' по предмету: {user_data["subj"]}', reply_markup=markup)
-            stage_flag = 4 #the end
+            bot.copy_message(chat_id=message.chat.id, from_chat_id=lchat_id, message_id=lmsg_id, protect_content=True, reply_markup=markup)
+            
+            user_data['stage_flag'] = 4 #the end
 
             
 
