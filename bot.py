@@ -108,17 +108,18 @@ def start(message):
     try:
         #bot.send_message(message.chat.id, 'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋 ')
 
-        markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+        markup = types.InlineKeyboardMarkup()
 
-        markup.add(*subjects)
+        #markup.add(*subjects)
+        markup.add(types.InlineKeyboardButton('user', callback_data='user'))
         print(admins, message.from_user.username, message.chat.id)
-        if message.from_user.username in admins:
-
-            markup.add('Панель админа')
+        #if message.from_user.username in admins:
+            #markup.add('Панель админа')
 
         stage_flag = 1 # стадия выбора месяца
         bot.send_message(message.chat.id,
                         'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋', reply_markup=markup)
+        
     except Exception as e:
         extra_shutdown()
 
@@ -166,7 +167,9 @@ def get_message(message):
         if stage_flag == -1:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #MSG = message
+                
             markup.add(*subjects)
+            #markup.add(*btns)
             markup.add('Панель студента')
 
 
@@ -241,7 +244,13 @@ def get_message(message):
         if stage_flag == 0:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
-            markup.add(*subjects)
+
+            btns = []
+            for el in subjects:
+                btns.append(types.InlineKeyboardButton(el, callback_data=el))
+
+            #markup.add(*subjects)
+            markup.add(*btns)
 
             if message.from_user.username in admins:
                 markup.add('Панель админа')
@@ -277,9 +286,6 @@ def get_message(message):
 
             if message.text in months:
                 user_data['month'] = message.text
-
-            if user_data['sdfoijsdfsodfiapjsjifopdsopdajsdsdfsdf']:
-                pass
 
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #markup.add(*dates[user_data['month']])
@@ -320,7 +326,84 @@ def get_message(message):
         extra_shutdown()
         
 
+@bot.callback_query_handler(func=lambda call: call.data.startswith("admin"))
+def get(call):
+    words = call.data.split()
+
+    #ULTRA GENIUS HACK
+
+    reply_content = smd
+
+    for el in words[1:]:
+        if el not in reply_content:
+            reply_content[el] = dict()
+        reply_content = reply_content[el] # итерируюсь до нужного раздела
+
+
+
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("user"))
+def get(call):
+    words = call.data.split('|')
+    print(words)
+    msg = call.message
+
+    if len(words) == 4:
+        subj, month, date = words[1:]
+        print(subj, month, date)
+        lchat_id, lmsg_id = smd[subj][month][date]
+
+
+        bot.forward_message(chat_id=msg.chat.id, from_chat_id=lchat_id, message_id=lmsg_id, protect_content=True)
+
+        #bot.delete_message(chat_id=msg.chat.id, message_id=msg.id)
+
+        markup = types.InlineKeyboardMarkup()
+        buttons = []
+        buttons.append(types.InlineKeyboardButton('Назад', callback_data='|'.join(words[:-1])))
+        buttons.append(types.InlineKeyboardButton('На главную', callback_data='user'))
+        markup.add(*buttons)
+
+        bot.send_message(msg.chat.id, f'Вы выбрали лекцию {date}'
+                                            f' по предмету: {subj}', reply_markup=markup)
+        #bot.edit_message_text(chat_id=msg.chat.id, message_id=msg.id, text=f'Вы выбрали лекцию {date}'
+        #                                    f' по предмету: {subj}', reply_markup=markup)
+
+        
+        return
+
+
+
+    reply_content = smd
+
+    for el in words[1:]:
+        reply_content = reply_content[el]
+
+
+    markup = types.InlineKeyboardMarkup()
+    buttons = []
+    buttons = [types.InlineKeyboardButton(obj, callback_data=call.data+'|'+obj) for obj in reply_content]
+
+    if len(words) > 1:
+        buttons.append(types.InlineKeyboardButton('Назад', callback_data='|'.join(words[:-1])))
+    markup.add(*buttons)
+
+    if len(words) == 1:
+        print(msg.from_user.username)
+        if msg.from_user.username in admins:
+            markup.add(types.InlineKeyboardButton('Панель админа', callback_data='admin'))
+        #bot.send_message(msg.chat.id, "Выберите предмет:", reply_markup=markup)
+        bot.edit_message_text(chat_id=msg.chat.id, message_id=msg.id, text='Выберите предмет', reply_markup=markup)
+    elif len(words) == 2:
+        #bot.send_message(msg.chat.id, "Выберите месяц:", reply_markup=markup)
+        bot.edit_message_text(chat_id=msg.chat.id, message_id=msg.id, text=f'Выберите месяц:', reply_markup=markup)
+    elif len(words) == 3:
+        #bot.send_message(msg.chat.id, "Выберите дату", reply_markup=markup)
+        bot.edit_message_text(chat_id=msg.chat.id, message_id=msg.id, text='Выберите дату:', reply_markup=markup)
+    return
+
 try:
-    bot.polling(none_stop=True, interval=0)
+    bot.polling(none_stop=True, interval=1)
 except Exception as e:
     extra_shutdown()
