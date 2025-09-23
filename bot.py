@@ -337,6 +337,6 @@ def get_message(message):
         
 
 try:
-    bot.polling(none_stop=True, interval=0)
+    bot.polling(none_stop=True, interval=0, timeout=60)
 except Exception as e:
     extra_shutdown()
