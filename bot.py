@@ -118,7 +118,7 @@ def start(message):
 
         stage_flag = 1 # стадия выбора месяца
         bot.send_message(message.chat.id,
-                        'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋', reply_markup=markup)
+                        'Здарова! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋', reply_markup=markup)
     except Exception as e:
         extra_shutdown()
 
