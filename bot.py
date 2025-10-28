@@ -320,7 +320,8 @@ def get_message(message):
         extra_shutdown()
         
 
-try:
-    bot.polling(none_stop=True, interval=0, timeout=60)
-except Exception as e:
-    extra_shutdown()
+while True:
+    try:
+        bot.polling(none_stop=True, interval=0, timeout=60)
+    except Exception as e:
+        time.sleep(5)
