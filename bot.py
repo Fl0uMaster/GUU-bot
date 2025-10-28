@@ -261,7 +261,7 @@ def get_message(message):
 
             user_data['stage_flag'] = 1  # стадия выбора месяца
             bot.send_message(message.chat.id,
-                            'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋',
+                            'Здарова! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋',
                             reply_markup=markup)
 
         elif user_data['stage_flag'] == 1:
