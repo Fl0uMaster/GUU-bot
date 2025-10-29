@@ -2,6 +2,7 @@ import telebot
 import sys
 from telebot import types
 import json
+import time
 
 
 bot = telebot.TeleBot('8122885271:AAFjMlftN6d9spZ-ysLQOLFT0o4QzS9vOL0')
@@ -339,4 +340,4 @@ while True:
     try:
         bot.polling(none_stop=True, interval=0, timeout=60)
     except Exception as e:
-        time.Sleep(5)
+        time.sleep(10)
