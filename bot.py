@@ -1,8 +1,8 @@
 import telebot
 import sys
+import signal
 from telebot import types
 import json
-import time
 
 
 bot = telebot.TeleBot('8122885271:AAFjMlftN6d9spZ-ysLQOLFT0o4QzS9vOL0')
@@ -21,7 +21,7 @@ def save_json(filename, dict):
         with open(filename, 'w') as file:
             json.dump(dict, file)
     except:
-        #print(f'error loading {dict} data to {filename}')
+        print(f'error loading {dict} data to {filename}')
         raise SystemError(1)
 
 #INIT BEGINS
@@ -52,9 +52,8 @@ subj_contr['Правоведение'] = 'ПРВ'
 
 
 smd = load_json('data.json') #"ЗАЛИВАЕМ" ЛЕКЦИИ ПРИ ЗАПУСКЕ
-users_data = load_json('users_data.json') #ЗАЛИВАЕМ ЮЗЕРОВ (ГОВНОМ))))))
 
-#print(smd)
+print(smd)
 
 
 def sgn(x):
@@ -92,38 +91,33 @@ dates['Ноябрь'] = ['01.11.2025', '07.11.2025']
 dates['Декабрь'] = ['12.12.2025']
 '''
 
-#stage_flag = 0
+user_data = {}
+stage_flag = 0
 
 MSG = 0
 
 def extra_shutdown():
-    #print(f'[ERROR] {type(e).__name__} : {e}')
+    print(f'[ERROR] {type(e).__name__} : {e}')
     save_json('data.json', smd)
-    save_json('user_data.json', users_data)
     raise SystemError(1)
 
 #INIT ENDS
 
 @bot.message_handler(commands=['start'])
 def start(message):
-    user = message.from_user.id
-    #global stage_flag
+    global stage_flag
     try:
+        #bot.send_message(message.chat.id, 'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋 ')
+
         markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
         markup.add(*subjects)
-
-        
-
-        #print(admins, message.from_user.username, message.chat.id)
-
+        print(admins, message.from_user.username, message.chat.id)
         if message.from_user.username in admins:
+
             markup.add('Панель админа')
 
-        if (user not in users_data):
-            users_data[user] = dict()
-
-        users_data[user]['stage_flag'] = 1 # стадия выбора месяца
+        stage_flag = 1 # стадия выбора месяца
         bot.send_message(message.chat.id,
                         'Здарова! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋', reply_markup=markup)
     except Exception as e:
@@ -135,7 +129,7 @@ def start(message):
 def info(message):
     try:
         bot.send_message(message.chat.id, ''
-                                        'Привет! Я бот, который хранит записи лекций твоего потока) Бот функционирует следующим образом:\n'+
+                                        'Привет, я бот, который хранит записи лекций твоего потока) Бот функционирует следующим образом:\n'+
                                             '1. /start\n'+
                                             '2. Выбери интересующий тебя предмет\n'+
                                             '3. Выбери период, в который была проведена лекция\n'+
@@ -148,36 +142,29 @@ def info(message):
 
 @bot.message_handler(content_types=['text', 'photo','document'])
 def get_message(message):
-    user = message.from_user.id
-    #print(user, message.from_user.username) #Убрать потом
-
-    if (user not in users_data):
-        users_data[user] = dict()
-        users_data[user]['stage_flag'] = 0
-
-
-    user_data = users_data[user]
+    global user_data
     global stage_flag
     global MSG
     global smd
     try:
         if message.text == 'Назад':
-            if abs(user_data['stage_flag']) >= 2:
-                user_data['stage_flag'] -= 2 * sgn(user_data['stage_flag'])
+            if abs(stage_flag) >= 2:
+                stage_flag -= 2 * sgn(stage_flag)
             
         if message.text == 'На главную':
-            user_data['stage_flag'] = 0
+            stage_flag = 0
 
         if message.from_user.username in admins:
                 if message.text == 'Панель админа':
-                    user_data['stage_flag'] = -1
+                    stage_flag = -1
                 elif message.text == 'Панель студента':
-                    user_data['stage_flag'] = 0
+                    stage_flag = 0
+            #bot.send_message(message.chat.id, 'Выбери предмет заебал')
 
 
 
         #ADMIN_PANEL
-        if user_data['stage_flag'] == -1:
+        if stage_flag == -1:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #MSG = message
             markup.add(*subjects)
@@ -187,8 +174,8 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выбери предмет',
                             reply_markup=markup)
-            user_data['stage_flag'] = -2  # стадия выбора месяца админом
-        elif user_data['stage_flag'] == -2:
+            stage_flag = -2  # стадия выбора месяца админом
+        elif stage_flag == -2:
             if message.text != "Назад" and message.text not in subjects:
                 return
 
@@ -200,11 +187,11 @@ def get_message(message):
 
             markup.add('Назад')
 
-            user_data['stage_flag'] = -3
+            stage_flag = -3
             bot.send_message(message.chat.id,
                             'Выберите месяц:',
                             reply_markup=markup)
-        elif user_data['stage_flag'] == -3:
+        elif stage_flag == -3:
             if message.text != "Назад" and message.text not in months:
                 return
 
@@ -221,12 +208,12 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выберите/Напишите дату:',
                             reply_markup=markup)
-            user_data['stage_flag'] = -4 #финальная стадия
-        elif user_data['stage_flag'] == -4:
+            stage_flag = -4 #финальная стадия
+        elif stage_flag == -4:
             if message.text != "Назад" and not is_date(message.text):
                 return
 
-            #print(message.text)
+            print(message.text)
 
             user_data['date'] = message.text
             month_number = month_to_number[user_data['month']]
@@ -240,11 +227,11 @@ def get_message(message):
 
             #lecture_message = smd[user_data['subj']][user_data['month']][user_data['date']]
             #bot.forward_message(chat_id=message.chat.id, from_chat_id=lecture_message.chat.id, message_id=lecture_message.id)
-            user_data['stage_flag'] = -5 #the end
-        elif user_data['stage_flag'] == -5:
+            stage_flag = -5 #the end
+        elif stage_flag == -5:
             #добавляем новую лекцию наконец то
             smd_append(user_data['subj'], user_data['month'], user_data['date'], (message.chat.id, message.message_id))
-            user_data['stage_flag'] = -6
+            stage_flag = -6
 
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             markup.add('Назад')
@@ -252,7 +239,7 @@ def get_message(message):
             bot.send_message(message.chat.id, 'Успешно загружено!', reply_markup=markup)
 
         #USER_PANEL
-        if user_data['stage_flag'] == 0:
+        if stage_flag == 0:
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
             markup.add(*subjects)
@@ -260,12 +247,12 @@ def get_message(message):
             if message.from_user.username in admins:
                 markup.add('Панель админа')
 
-            user_data['stage_flag'] = 1  # стадия выбора месяца
+            stage_flag = 1  # стадия выбора месяца
             bot.send_message(message.chat.id,
-                            'Здарова! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋',
+                            'Мендут! Короче, у меня есть записи лекций, которые ты пропустил, выбери нужную из них!😋',
                             reply_markup=markup)
 
-        elif user_data['stage_flag'] == 1:
+        elif stage_flag == 1:
 
             if message.text != "Назад" and message.text not in subjects:
                 return
@@ -279,12 +266,12 @@ def get_message(message):
                 markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
                 markup.add(*(smd[user_data['subj']].keys()))
                 markup.add('Назад')
-                #print(*(smd[user_data['subj']].keys()))
+                print(*(smd[user_data['subj']].keys()))
                 bot.send_message(message.chat.id,
                                 'Выберите месяц:',
                                 reply_markup=markup)
-                user_data['stage_flag'] = 2 # стадия выбора даты
-        elif user_data['stage_flag'] == 2:
+                stage_flag = 2 # стадия выбора даты
+        elif stage_flag == 2:
 
             if message.text != "Назад" and message.text not in months:
                 return
@@ -292,6 +279,8 @@ def get_message(message):
             if message.text in months:
                 user_data['month'] = message.text
 
+            if user_data['sdfoijsdfsodfiapjsjifopdsopdajsdsdfsdf']:
+                pass
 
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #markup.add(*dates[user_data['month']])
@@ -301,12 +290,8 @@ def get_message(message):
             bot.send_message(message.chat.id,
                             'Выберите дату:',
                             reply_markup=markup)
-            user_data['stage_flag'] = 3 #финальная стадия
-
-
-            #if user_data['zxczxczcx']:
-            #   pass
-        elif user_data['stage_flag'] == 3:
+            stage_flag = 3 #финальная стадия
+        elif stage_flag == 3:
 
             if message.text != "Назад" and not is_date(message.text):
                 return
@@ -322,12 +307,11 @@ def get_message(message):
 
 
             lchat_id, lmsg_id = smd[user_data['subj']][user_data['month']][user_data['date']]
-
+            
+            bot.forward_message(chat_id=message.chat.id, from_chat_id=lchat_id, message_id=lmsg_id, protect_content=True)
             bot.send_message(message.chat.id, f'Вы выбрали лекцию {user_data["date"]}'
                                             f' по предмету: {user_data["subj"]}', reply_markup=markup)
-            bot.copy_message(chat_id=message.chat.id, from_chat_id=lchat_id, message_id=lmsg_id, protect_content=True, reply_markup=markup)
-            
-            user_data['stage_flag'] = 4 #the end
+            stage_flag = 4 #the end
 
             
 
@@ -336,8 +320,14 @@ def get_message(message):
     except Exception as e:
         extra_shutdown()
         
+
+
+signal.signal(signal.SIGINT, extra_shutdown)  # Ctrl+C
+signal.signal(signal.SIGTERM, extra_shutdown) # kill команда
+
+
 while True:
     try:
         bot.polling(none_stop=True, interval=0, timeout=60)
     except Exception as e:
-        time.sleep(10)
+        time.sleep(5)
