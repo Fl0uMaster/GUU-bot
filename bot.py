@@ -1,5 +1,6 @@
 import telebot
 import sys
+import signal
 from telebot import types
 import json
 
@@ -319,6 +320,11 @@ def get_message(message):
     except Exception as e:
         extra_shutdown()
         
+
+
+signal.signal(signal.SIGINT, extra_shutdown)  # Ctrl+C
+signal.signal(signal.SIGTERM, extra_shutdown) # kill команда
+
 
 while True:
     try:
