@@ -280,9 +280,6 @@ def get_message(message):
             if message.text in months:
                 user_data['month'] = message.text
 
-            if user_data['sdfoijsdfsodfiapjsjifopdsopdajsdsdfsdf']:
-                pass
-
             markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
             #markup.add(*dates[user_data['month']])
             markup.add(*(smd[user_data['subj']][user_data['month']].keys()))
